@@ -3,6 +3,15 @@
 Documento de arquitetura. Explica as decisoes e os invariantes que o codigo
 precisa respeitar. Leitura obrigatoria antes de escrever qualquer app.
 
+1. [Objetivo e forma do produto](#1-objetivo-e-forma-do-produto)
+2. [Decisoes de stack](#2-decisoes-de-stack)
+3. [Mapa de camadas](#3-mapa-de-camadas)
+4. [O contrato do Responder](#4-o-contrato-do-responder)
+5. [Invariantes](#5-invariantes-o-que-o-codigo-nao-pode-violar)
+6. [WhatsApp Cloud API](#6-whatsapp-cloud-api-oficial--mecanica-que-o-codigo-assume)
+7. [Custo](#7-custo-modelo-mental-para-a-camada-de-metricas)
+8. [Topologia de deploy e isolamento](#8-topologia-de-deploy-e-isolamento)
+
 ## 1. Objetivo e forma do produto
 
 Atendimento automatizado no WhatsApp para pequenos negocios, vendido como

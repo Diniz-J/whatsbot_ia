@@ -25,50 +25,35 @@ Decisao de framework e tema registrada em [DESIGN.md](DESIGN.md).
 
 ## Status
 
-Fatia 1 (borda de entrada) entregue: o webhook da Cloud API confere a
-assinatura HMAC e o numero de destino, grava a entrega crua de forma
-idempotente e enfileira o processamento, que normaliza em contato, conversa e
-mensagem. Antes dela, a fatia 0 deixou o projeto de pe com `Tenant`,
-`Configuracao`, `Usuario` e o escopo por cliente no admin.
+A borda (entrada e saida), o catalogo e os dois tiers de atendimento estao de
+pe. O que falta e `reservas`, `metricas` e a automacao de provisionamento (ver
+abaixo).
 
-Fatia 2a (borda de saida) entregue: envio de texto e de template pela fila,
-com a janela de 24h decidindo qual dos dois e permitido, retentativa que
-distingue falha transitoria de permanente, e canal em memoria para rodar sem
-tocar na Meta.
+| Fatia | O que entrega |
+|---|---|
+| 0 — fundacao | `Tenant`, `Configuracao`, `Usuario` e o escopo por cliente no admin |
+| 1 — borda de entrada | webhook confere assinatura HMAC e numero de destino, grava a entrega crua de forma idempotente e enfileira; o processamento normaliza em contato, conversa e mensagem |
+| 2a — borda de saida | envio de texto e de template pela fila; a janela de 24h decide qual dos dois e permitido; a retentativa distingue falha transitoria de permanente; um canal em memoria roda sem tocar na Meta |
+| 2b — status e varredura | os callbacks (`sent`/`delivered`/`read`/`failed`) atualizam a mensagem e gravam a categoria de cobranca da Meta; uma varredura destrava o que ficou preso (envio reservado por worker morto, entrega cujo enfileiramento se perdeu) |
+| catalogo | cardapio por categoria, preco, disponibilidade e horario (inclusive faixa que passa da meia-noite), com back-office para o dono editar. `catalogo/services.py` e a fonte unica dessas respostas — o que o invariante 2 exige |
+| `RuleResponder` | atende por regra: saudacao, cardapio, preco de item, horario e um fallback que oferece gente. Tudo que afirma sai de `catalogo/services.py`; item sem preco cadastrado recebe "nao tenho o preco aqui", nao um numero |
+| `LLMResponder` | tier hibrido: o modelo entende linguagem natural, mas preco, horario e disponibilidade saem das mesmas funcoes de `catalogo/services.py` (teste confere a identidade objeto a objeto). O `tenant_id` e injetado do contexto, nunca via schema, para texto de cliente final nao alcancar catalogo alheio. Falha do modelo cai no tier de regra em vez de deixar sem resposta |
 
-Fatia 2b entregue: os callbacks de status (`sent`/`delivered`/`read`/`failed`)
-atualizam a mensagem, a categoria de cobranca que a Meta informa fica gravada
-nela, e uma varredura destrava o que ficou preso (envio reservado por worker
-que morreu, entrega gravada cujo enfileiramento se perdeu).
+Trocar de tier e mudar um unico campo no admin (`Configuracao.responder`) — sem
+migracao e sem repo separado.
 
-A varredura precisa de um processo `celery beat` no ar; sem ele o agendamento
-e inerte.
+Endpoint do webhook: `POST /webhook/whatsapp/` (e `GET` para a verificacao da
+Meta).
 
-Catalogo entregue: cardapio por categoria, preco, disponibilidade e horario
-de funcionamento (inclusive faixa que passa da meia-noite), com back-office
-em que o dono do negocio edita tudo. `catalogo/services.py` e a fonte unica
-dessas respostas — e o que o invariante 2 exige.
+### O que ainda nao existe
 
-`RuleResponder` entregue: o bot atende de verdade. Cinco funcoes — saudacao,
-cardapio, preco de item, horario de funcionamento e fallback que oferece
-gente. Tudo que ele afirma sai de `catalogo/services.py`; nada e inventado.
-Item sem preco cadastrado recebe "nao tenho o preco aqui", nao um numero.
-
-`LLMResponder` entregue: o tier hibrido. O modelo entende a pergunta em
-linguagem natural, mas preco, horario e disponibilidade saem de ferramenta — e
-as ferramentas SAO as funcoes de `catalogo/services.py`, com teste conferindo
-identidade objeto a objeto. O `tenant_id` nao aparece em schema nenhum: e
-injetado do contexto, para texto de cliente final nao alcancar catalogo
-alheio. Falha do modelo cai no tier de regra em vez de deixar sem resposta.
-
-Trocar de tier e mudar um campo no admin: `Configuracao.responder`.
-
-Os apps `reservas` e `metricas` ainda estao vazios. Token gasto fica na
-propria mensagem (`tokens_entrada`/`tokens_saida`), ao lado da categoria de
-cobranca — agora ha duas fontes de custo numa consulta, que e o que o
-`metricas` precisava para existir.
-
-Webhook em `POST /webhook/whatsapp/` (e `GET` para a verificacao da Meta).
+- Os apps `reservas` e `metricas` estao vazios. O custo ja fica gravado na
+  mensagem — `tokens_entrada`/`tokens_saida` ao lado da categoria de cobranca
+  da Meta —, entao `metricas` ja tem as duas fontes de custo que precisava.
+- A varredura da fatia 2b depende de um processo `celery beat` no ar; sem ele o
+  agendamento e inerte.
+- Provisionamento por cliente (template de stack, migrate, rotacao de secret)
+  ainda e manual — e o trabalho que a topologia escolhida cria (DESIGN secao 8).
 
 ## Estrutura
 
