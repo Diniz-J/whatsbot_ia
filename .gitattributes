@@ -1,0 +1,3 @@
+# Scripts de shell rodam na VPS Linux: LF sempre, independente do SO de quem
+# clona. Com CRLF o shebang quebra ("bad interpreter").
+*.sh text eol=lf
