@@ -1,0 +1,24 @@
+# Caddyfile de exemplo para a topologia B (DESIGN.md secao 8, DEPLOY.md).
+# Um certificado wildcard termina o TLS de todos os clientes; um bloco por
+# cliente roteia o subdominio para a porta da stack dele.
+#
+# O wildcard exige desafio DNS-01: preencha o provedor e o token (por variavel
+# de ambiente, nunca em texto aqui). Trocar <provedor> pelo modulo do seu DNS
+# (ex: cloudflare), que precisa de um build do Caddy com esse plugin.
+
+*.whatsbot.exemplo.com {
+	tls {
+		dns <provedor> {env.DNS_API_TOKEN}
+	}
+}
+
+# Um bloco por cliente. O subdominio e o slug; a porta e a da stack daquele
+# cliente. O Caddy repassa X-Forwarded-Proto, que o Django le com
+# SECURE_SSL=True para saber que a requisicao chegou por https.
+cantina.whatsbot.exemplo.com {
+	reverse_proxy 127.0.0.1:8001
+}
+
+clinica.whatsbot.exemplo.com {
+	reverse_proxy 127.0.0.1:8002
+}
