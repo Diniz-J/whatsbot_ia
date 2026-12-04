@@ -101,8 +101,7 @@ Por cliente, no `.env`:
 
 - **Backup por banco**, com restore testado por cliente (um `pg_dump` por
   banco, nao um dump do cluster inteiro).
-- **Rotacao do access token** WABA: ate a automacao existir, e um
-  reprovisionamento com o novo `WHATSAPP_ACCESS_TOKEN` exportado (o
-  `provisionar_cliente` atualiza o token sem recriar nada). O token fica em
-  texto na `Configuracao` — cifrar em repouso antes do primeiro cliente
-  pagante (TODO no modelo).
+- **Rotacao do access token** WABA: `manage.py rotacionar_token --slug
+  <cliente>` com o novo `WHATSAPP_ACCESS_TOKEN` exportado. Troca so o token e
+  recusa um slug que nao existe. O token fica em texto na `Configuracao` —
+  cifrar em repouso antes do primeiro cliente pagante (TODO no modelo).
