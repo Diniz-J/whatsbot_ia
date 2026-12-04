@@ -113,3 +113,35 @@ def test_reprovisionar_admin_existente_garante_vinculo(restaurante, clinica):
     ana = Usuario.objects.get(username="ana")
     assert ana.tenant_id == restaurante.pk
     assert ana.is_staff is True
+
+
+def test_reprovisionar_nao_zera_token_nem_phone_ja_definidos(monkeypatch):
+    monkeypatch.setenv("WHATSAPP_ACCESS_TOKEN", "token-inicial")
+    call_command(
+        "provisionar_cliente",
+        slug="cantina",
+        nome="Cantina do Ze",
+        phone_number_id="555",
+    )
+    # Re-roda sem token no ambiente e sem --phone-number-id: um reprovisionamento
+    # parcial nao pode apagar em silencio o que o cliente ja tem.
+    monkeypatch.delenv("WHATSAPP_ACCESS_TOKEN", raising=False)
+    call_command("provisionar_cliente", slug="cantina")
+
+    config = Tenant.objects.get(slug="cantina").configuracao
+    assert config.whatsapp_access_token == "token-inicial"
+    assert config.whatsapp_phone_number_id == "555"
+
+
+def test_admin_sem_senha_no_ambiente_recebe_senha_gerada(monkeypatch):
+    monkeypatch.delenv("PROVISIONAR_ADMIN_SENHA", raising=False)
+    call_command(
+        "provisionar_cliente",
+        slug="cantina",
+        nome="Cantina do Ze",
+        admin_user="ze",
+    )
+
+    # Sem senha no ambiente, uma aleatoria e gerada: o admin loga, nao fica com
+    # senha inutilizavel.
+    assert get_user_model().objects.get(username="ze").has_usable_password()
